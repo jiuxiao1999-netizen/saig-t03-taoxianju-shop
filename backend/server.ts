@@ -2,7 +2,7 @@ import type {Database} from 'bun:sqlite'
 import {openDB} from './db'
 import {Problem,ensure,str,int,cents,now} from './common'
 import {menu,saveItem,place,order} from './shop'
-import {compose,deepseek,outbound,suggest,type Model} from './ai'
+import {aiQuota,compose,deepseek,outbound,suggest,type Model} from './ai'
 import {addReview,safeReply,review} from './review_engine'
 import {join,member,permission,unsubscribe,remind,redeem,stats} from './member_engine'
 import {realpathSync} from 'node:fs'
@@ -37,7 +37,7 @@ function api(db:Database,method:string,url:URL,b:any,generated?:Awaited<ReturnTy
   const all=(sql:string,...args:any[]):any[]=>db.query(sql).all(...args)
   const one=(sql:string,...args:any[]):any=>db.query(sql).get(...args)
   const id=Number(path.split('/')[2])
-  if(get&&path==='/health') return {service:'t03-taoxianju-shop',version:'1.0.1',ai_engine:process.env.DEEPSEEK_API_KEY?'deepseek+local-fallback':'local-offline',outbound_requests:outbound,db_ok:true,
+  if(get&&path==='/health') return {service:'t03-taoxianju-shop',version:'1.0.2',ai_engine:process.env.DEEPSEEK_API_KEY?'deepseek+local-fallback':'local-offline',outbound_requests:outbound,db_ok:true,
     counts:one('SELECT (SELECT count(*) FROM menu_items) menu,(SELECT count(*) FROM orders) orders,(SELECT count(*) FROM reviews) reviews,(SELECT count(*) FROM members) members')}
   if(get&&path==='/overview'){
     const s=stats(db)
@@ -131,8 +131,9 @@ function sameOrigin(req:Request,url:URL){
   return true
 }
 export function handler(db:Database,model:Model|undefined=process.env.DEEPSEEK_API_KEY?deepseek:undefined){
+  const reserve=aiQuota()
   const run=db.transaction((method:string,url:URL,b:any,generated?:Awaited<ReturnType<typeof compose>>)=>api(db,method,url,b,generated))
-  return async (req:Request)=>{
+  return async (req:Request,server?:Pick<Bun.Server<any>,'requestIP'>)=>{
     try{
       const url=new URL(req.url)
       if(!url.pathname.startsWith('/api/')) return await page(url.pathname)
@@ -141,14 +142,16 @@ export function handler(db:Database,model:Model|undefined=process.env.DEEPSEEK_A
       const text=await req.text()
       const body=text?JSON.parse(text):{}
       ensure(body&&typeof body==='object'&&!Array.isArray(body))
+      const allow=()=>reserve(req.headers.get('X-Forwarded-For')?.split(',')[0].trim()
+        ||req.headers.get('X-Real-IP')?.trim()||server?.requestIP(req)?.address||'unknown')
       // Never hold a SQLite transaction while waiting for an external service.
-      if(req.method==='POST'&&url.pathname==='/api/assistant/recommend') return json(await suggest(db,body,model))
+      if(req.method==='POST'&&url.pathname==='/api/assistant/recommend') return json(await suggest(db,body,model,allow))
       const match=url.pathname.match(/^\/api\/reviews\/(\d+)\/generate-draft$/)
       let generated
       if(req.method==='POST'&&match){
         const r=review(db.query('SELECT * FROM reviews WHERE id=?').get(Number(match[1])))
         ensure(r.status!=='published','已发布',409)
-        generated=await compose(r,body.tone,model)
+        generated=await compose(r,body.tone,model,allow)
       }
       const result:any=run.immediate(req.method,url,body,generated)
       // Commit the denial audit before returning HTTP 403.

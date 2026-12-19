@@ -221,3 +221,48 @@ test('无 Key 离线，模拟模型成功、违规或超时，发布仍需确认
   expect(race.status).toBe(409)
   expect((await api('health')).outbound_requests).toBe(0)
 })
+
+test('点单与草稿共享 IP 限额，超限不再请求模型',async()=>{
+  let calls=0
+  const send=handler(db,async()=>{calls++;return {reply:'谢谢反馈，我们会核对出餐时间。',recommended_ids:[1]}})
+  const ask=async(route:string,ip:string,forward=true)=>{
+    const headers={...proxy,'X-Real-IP':forward?'192.0.2.9':ip,...(forward?{'X-Forwarded-For':ip+', 192.0.2.8'}:{})}
+    const res=await send(write(route,{},headers))
+    expect(res.status).toBe(200)
+    return await res.json() as any
+  }
+  const order='assistant/recommend',review='reviews/1/generate-draft',ip='192.0.2.1'
+  for(let i=0;i<15;i++) expect((await ask(i%2?order:review,ip)).engine).toBe('deepseek')
+  expect((await ask(order,ip,false)).engine).toBe('local-rate-limited')
+  expect(await ask(review,ip)).toMatchObject({engine:'local-rate-limited',review:{status:'draft'}})
+  expect(calls).toBe(15)
+  expect((await ask(order,'192.0.2.2')).engine).toBe('deepseek')
+})
+
+test('一分钟和全天滑动窗口精确过期',async()=>{
+  const {aiQuota}=await import('../backend/ai')
+  let now=0
+  const reserve=aiQuota(()=>now)
+  for(let i=0;i<15;i++) expect(reserve('one')).toBeTrue()
+  now=59999
+  expect(reserve('one')).toBeFalse()
+  now++
+  expect(reserve('one')).toBeTrue()
+  for(let i=0;i<584;i++) expect(reserve(String(i))).toBeTrue()
+  now=86399999
+  expect(reserve('other')).toBeFalse()
+  now++
+  expect(reserve('other')).toBeTrue()
+})
+
+test('推荐按分核算，错误报价、漏报、重复报价均只展示一次精确合计',async()=>{
+  for(const reply of ['酸甜爽口，总共40元。','酸甜爽口。','酸甜爽口，合计¥37，又算成40元。','酸甜爽口，合计37元。']){
+    const send=handler(db,async()=>({reply,recommended_ids:[4,2,6,8]}))
+    expect(await (await send(write('assistant/recommend',{budget_yuan:50}))).json()).toMatchObject({
+      engine:'deepseek',total_yuan:37,reply:'酸甜爽口。（按当前在售菜单实时核算合计 ¥37）'})
+  }
+  await patch('menu/1',{price_yuan:17.52})
+  const send=handler(db,async()=>({reply:'总共十七元。',recommended_ids:[1]}))
+  expect(await (await send(write('assistant/recommend'))).json()).toMatchObject({
+    engine:'deepseek',total_yuan:17.52,reply:'推荐您试试这份搭配。（按当前在售菜单实时核算合计 ¥17.52）'})
+})
