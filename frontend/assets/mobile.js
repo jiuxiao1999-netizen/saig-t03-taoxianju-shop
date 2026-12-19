@@ -34,30 +34,108 @@ const state = {
 
 /* ---------- 语音朗读（适老模式核心） ---------- */
 
+const voiceMenu = {"1": ["招牌鱼籽炸酱面", 18, 0, "鱼籽在齿间轻轻爆开，拌上热炒肉酱和葱花。"],
+  "2": ["经典鲜肉炸酱面", 15, 0, "细切鲜肉慢炒收汁，酱香裹满手工面。"],
+  "3": ["素椒炸酱面", 13, 2, "红油辣椒配芽菜碎，咸香带辣。"],
+  "4": ["鲜肉小馄饨", 12, 0, "薄皮鲜肉馅，配紫菜虾皮清汤。"],
+  "5": ["现煮蛋酒", 6, 0, "米酒冲入蛋花，趁热喝有淡淡米香。"],
+  "6": ["桂花酸梅汤", 6, 0, "乌梅和山楂慢煮，撒一撮桂花。"],
+  "7": ["秘味卤蛋", 3, 0, "茶色蛋白透着八角香，适合拌面。"],
+  "8": ["爽口脆萝卜", 4, 0, "萝卜条酸甜爽脆，配酱面解腻。"],
+  "9": ["双人分享面点餐", 36, 0, "鱼籽、鲜肉炸酱面各一碗，配一份脆萝卜。"],
+  "10": ["加份手工面条", 4, 0, "随主面加量，不含酱料。"]};
+const voiceUrl = key => '/assets/voice/' + key + '.mp3';
+let activeVoice;
+function stopVoice() {
+  if (activeVoice) {
+    const audio = activeVoice;
+    activeVoice = null;
+    audio.onended = audio.onerror = null;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+  try { window.speechSynthesis?.cancel(); } catch {}
+}
+
+function playAudioQueue(urls, fallback) {
+  stopVoice();
+  if (!urls.length || urls.includes(null) || typeof Audio === 'undefined') return speakText(fallback);
+  const audio = activeVoice = new Audio();
+  let index = 0;
+  const failed = () => {
+    if (activeVoice === audio) speakText(fallback);
+  };
+  function next() {
+    if (activeVoice !== audio) return;
+    if (index === urls.length) return stopVoice();
+    audio.src = urls[index++];
+    try { audio.play()?.catch(failed); } catch { failed(); }
+  }
+  audio.onerror = failed;
+  audio.onended = next;
+  next();
+}
+
+function numberClips(value) {
+  const cents = Math.round(value * 100);
+  if (!Number.isSafeInteger(cents) || cents < 0 || cents >= 1e10) return [null];
+  const digits = String(Math.floor(cents / 100));
+  const keys = [];
+  let zero = false;
+  for (let i = 0; i < digits.length; i++) {
+    const pos = digits.length - i - 1;
+    const digit = Number(digits[i]);
+    if (digit || digits.length === 1) {
+      if (zero) keys.push(0);
+      zero = false;
+      if (!(digit === 1 && i === 0 && pos % 4 === 1)) keys.push(digit);
+      if (pos % 4) keys.push(10 ** (pos % 4));
+    } else zero = true;
+    if (pos === 4) {
+      keys.push(10000);
+      zero = false;
+    }
+  }
+  const urls = keys.map(n => voiceUrl('num_' + n));
+  if (cents % 100) {
+    urls.push(voiceUrl('point'), voiceUrl('num_' + Math.floor(cents / 10) % 10));
+    if (cents % 10) urls.push(voiceUrl('num_' + cents % 10));
+  }
+  return urls;
+}
+
+function nameClip(item) {
+  return voiceMenu[item.id]?.[0] === item.name ? voiceUrl('name_' + item.id) : null;
+}
+function originalDish(item) {
+  const preset = voiceMenu[item.id];
+  return nameClip(item) && preset[1] === item.price_yuan && preset[2] === Number(item.spicy_level)
+    && preset[3] === item.description;
+}
+function priceClips(item) {
+  return [nameClip(item), ...numberClips(item.price_yuan), voiceUrl('yuan')];
+}
+
 function speakText(text) {
+  stopVoice();
   try {
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
       showToast(`语音朗读暂不可用：${text}`, 'info', 3600);
       return;
     }
-    window.speechSynthesis.cancel();
+
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'zh-CN';
-    utter.rate = state.elderMode ? 0.9 : 1.0;
+    utter.rate = 0.88;
+    const local = window.speechSynthesis.getVoices().filter(v => v.localService && /^zh[-_]CN/i.test(v.lang));
+    utter.voice = local.find(v => /natural|neural|premium|enhanced|晓晓/i.test(v.name)) || local[0] || null;
     utter.onerror = () => {
       showToast('当前设备语音通道未就绪，已为您展示大字内容', 'info');
     };
     window.speechSynthesis.speak(utter);
   } catch (_) {
     showToast('当前浏览器不支持语音播报', 'info');
-  }
-}
-
-function stopSpeak() {
-  try {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  } catch (_) {
-    // ignore
   }
 }
 
@@ -491,7 +569,9 @@ async function submitOrder() {
 
   showOrderReceipt(order, pointsEarned);
   if (state.elderMode) {
-    speakText(`下单成功，取餐号${order.order_no}，实付${formatYuan(order.total_yuan)}元，订单已直送后厨。`);
+    const ticket = order.order_no.split('-').pop();
+    playAudioQueue([voiceUrl('success'), ...Array.from(ticket, n => voiceUrl('num_' + n)),
+      voiceUrl('paid'), ...numberClips(order.total_yuan), voiceUrl('sent')], `下单成功，取餐号${order.order_no}，实付${formatYuan(order.total_yuan)}元，订单已直送后厨。`);
   }
 }
 
@@ -795,9 +875,9 @@ function bindEvents() {
   document.getElementById('elderToggleBtn')?.addEventListener('click', () => {
     applyElderMode(!state.elderMode);
     if (state.elderMode) {
-      speakText('已为您开启大字适老模式，点击菜品旁的喇叭可朗读菜名和价格。');
+      playAudioQueue([voiceUrl('elder_on')], '已为您开启大字适老模式，点击菜品旁的喇叭可朗读菜名和价格。');
     } else {
-      stopSpeak();
+      stopVoice();
     }
   });
 
@@ -805,24 +885,33 @@ function bindEvents() {
   document.getElementById('btnReadPopular')?.addEventListener('click', () => {
     const avail = state.menu.filter((m) => !m.is_sold_out).slice(0, 4);
     if (avail.length === 0) {
-      speakText('当前暂无在售菜品');
+      playAudioQueue([voiceUrl('none')], '当前暂无在售菜品');
       return;
     }
     const text = '陶仙居推荐菜品：' + avail.map((m) => `${m.name}，${formatYuan(m.price_yuan)}元`).join('；');
-    speakText(text);
+    const recommended = [1, 2, 4, 5].map(getMenuById);
+    const unchanged = recommended.every(item => item && !item.is_sold_out && originalDish(item));
+    playAudioQueue(unchanged ? [voiceUrl('popular')] : avail.flatMap(priceClips), text);
   });
 
   document.getElementById('btnReadCart')?.addEventListener('click', () => {
     const { count, subtotal, lines } = getCartStats();
     if (count === 0) {
-      speakText('您还没有选择菜品，请点击菜品右下角加号点餐。');
+      playAudioQueue([voiceUrl('cart_empty')], '您还没有选择菜品，请点击菜品右下角加号点餐。');
       return;
     }
     const detail = lines.map((l) => `${l.item.name}${l.qty}份`).join('，');
-    speakText(`您已选${count}样菜品：${detail}，合计${formatYuan(subtotal)}元，点击右下角一键下单即可送到后厨。`);
+    const clips = [voiceUrl('cart_prefix')];
+    lines.forEach(({item, qty}, i) => {
+      if (i) clips.push(voiceUrl('and'));
+      clips.push(nameClip(item), ...numberClips(qty), voiceUrl('fen'));
+      if (item.is_sold_out) clips.push(voiceUrl('sold'));
+    });
+    clips.push(voiceUrl('cart_total_prefix'), ...numberClips(subtotal), voiceUrl('cart_suffix'));
+    playAudioQueue(clips, `您已选${count}样菜品：${detail}，合计${formatYuan(subtotal)}元，点击右下角一键下单即可送到后厨。`);
   });
 
-  document.getElementById('btnStopVoice')?.addEventListener('click', stopSpeak);
+  document.getElementById('btnStopVoice')?.addEventListener('click', stopVoice);
 
   // 堂食 / 打包切换
   document.getElementById('dineControls')?.addEventListener('click', (e) => {
@@ -891,7 +980,9 @@ function bindEvents() {
     if (readBtn) {
       const item = getMenuById(readBtn.dataset.readDish);
       if (item) {
-        speakText(`${item.name}，${formatYuan(item.price_yuan)}元，${spicyLabel(item.spicy_level)}，${item.is_sold_out ? '今日已售罄' : '可以点单'}`);
+        const clips = originalDish(item) ? [voiceUrl('item_' + item.id)] : priceClips(item);
+        if (item.is_sold_out) clips.push(voiceUrl('sold'));
+        playAudioQueue(clips, `${item.name}，${formatYuan(item.price_yuan)}元，${spicyLabel(item.spicy_level)}，${item.is_sold_out ? '今日已售罄' : '可以点单'}`);
       }
       return;
     }

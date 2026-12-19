@@ -1,1 +1,1 @@
-{"name":"t03-taoxianju-shop","version":"1.0.3","private":true,"scripts":{"start":"./start.sh","test":"bun test"}}
+{"name":"t03-taoxianju-shop","version":"1.0.4","private":true,"scripts":{"start":"./start.sh","test":"bun test"}}

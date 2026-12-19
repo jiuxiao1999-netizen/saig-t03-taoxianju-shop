@@ -21,6 +21,7 @@ async function page(path:string){
     const target=resolve(frontend,file)
     const data=Bun.file(target)
     if(await data.exists() && realpathSync(target)===target){
+      if(file.endsWith('.mp3')) return new Response(data,{headers:{...headers,'Content-Type':'audio/mpeg','Cache-Control':'public, max-age=3600'}})
       if(!file.endsWith('.html')) return new Response(data,{headers})
       // Allow the theme bootstrap in trusted static documents only.
       const nonce=crypto.randomUUID()
@@ -37,7 +38,7 @@ function api(db:Database,method:string,url:URL,b:any,generated?:Awaited<ReturnTy
   const all=(sql:string,...args:any[]):any[]=>db.query(sql).all(...args)
   const one=(sql:string,...args:any[]):any=>db.query(sql).get(...args)
   const id=Number(path.split('/')[2])
-  if(get&&path==='/health') return {service:'t03-taoxianju-shop',version:'1.0.3',ai_engine:process.env.DEEPSEEK_API_KEY?'deepseek+local-fallback':'local-offline',outbound_requests:outbound,db_ok:true,
+  if(get&&path==='/health') return {service:'t03-taoxianju-shop',version:'1.0.4',ai_engine:process.env.DEEPSEEK_API_KEY?'deepseek+local-fallback':'local-offline',outbound_requests:outbound,db_ok:true,
     counts:one('SELECT (SELECT count(*) FROM menu_items) menu,(SELECT count(*) FROM orders) orders,(SELECT count(*) FROM reviews) reviews,(SELECT count(*) FROM members) members')}
   if(get&&path==='/overview'){
     const s=stats(db)
