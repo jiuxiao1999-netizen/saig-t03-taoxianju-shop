@@ -23,8 +23,8 @@ const registration={nickname:'阿青',phone_tail:'0025'}
 const publish={operator_confirmed:true,reply_text:'抱歉让您久等了，我们会核对备餐时间。'}
 
 test('初始统计与健康检查',async()=>{
-  expect((await api('health')).counts).toEqual({menu:10,members:8,reviews:20,orders:12})
-  expect(await api('overview')).toMatchObject({pending_orders:2,unread_negative_count:2,repeat_customers:5,repeat_rate_pct:62.5})
+  expect((await api('health')).counts).toEqual({menu:10,members:8,reviews:50,orders:12})
+  expect(await api('overview')).toMatchObject({pending_orders:2,unread_negative_count:6,repeat_customers:5,repeat_rate_pct:62.5})
 })
 test('菜单增改、价格快照、售罄冲突',async()=>{
   const {item}=await api('menu',{name:'豆皮',price_yuan:7.75,tags:['现做']})
@@ -73,9 +73,9 @@ test('顾客人数、辣度、口语预算与搭配意图',async()=>{
   expect(pair.total_yuan).toBeLessThanOrEqual(28)
   expect((await ask('微辣带饮品')).recommended_items.some((m:any)=>m.category==='饮品')).toBeTrue()
 })
-test('20 条预置与 15 条独立边界评价',async()=>{
+test('50 条预置与 15 条独立边界评价',async()=>{
   const seed=await api('reviews')
-  expect(seed.stats).toMatchObject({positive:8,neutral:5,negative:7,unread_negative_count:2})
+  expect(seed.stats).toMatchObject({positive:28,neutral:11,negative:11,unread_negative_count:6})
   const cases=[
     [3,'送得不慢，面也不错','positive'],[4,'没坨，口感很好','positive'],[3,'不是不好吃，就是一般','neutral'],
     [5,'非常失望，再也不会来','negative'],[3,'凉透了','negative'],[4,'餐盒漏汤','negative'],
@@ -84,20 +84,21 @@ test('20 条预置与 15 条独立边界评价',async()=>{
     [3,'没什么特别的','neutral'],[3,'等了一个小时','negative'],[4,'酱汁略咸','neutral']
   ]
   const {reviews}=await api('reviews/import',{reviews:cases.map(([rating,content])=>({rating,content,customer_alias:'李女士'}))})
-  const correct=seed.reviews.filter((r:any)=>r.sentiment===(r.id<=8?'positive':r.id<=13?'neutral':'negative')).length
+  const correct=seed.reviews.filter((r:any)=>r.sentiment===(r.id<=8||(r.id>=21&&r.id<=40)?'positive':r.id<=13||(r.id>=41&&r.id<=46)?'neutral':'negative')).length
   const extra=cases.filter((c,i)=>reviews[i].sentiment===c[2]).length
-  console.log('分类命中',correct,'/20 +',extra,'/15')
-  expect(correct/20).toBeGreaterThanOrEqual(.95)
+  console.log('分类命中',correct,'/50 +',extra,'/15')
+  expect(seed.reviews).toHaveLength(50)
+  expect(correct/50).toBeGreaterThanOrEqual(.95)
   expect(extra/15).toBeGreaterThanOrEqual(.95)
   expect(reviews[3].alert_urgent).toBeTrue()
 })
 test('导入失败整批回滚',async()=>{
   await api('reviews/import',{reviews:[{rating:4,content:'好吃'},{rating:6,content:'赞'}]},400)
-  expect((await api('reviews')).stats.total).toBe(20)
+  expect((await api('reviews')).stats.total).toBe(50)
 })
 test('个性化草稿，三种语气，人工确认后解除告警',async()=>{
   const rows=(await api('reviews')).reviews
-  expect(new Set(rows.map((r:any)=>draft(r))).size).toBe(20)
+  expect(new Set(rows.map((r:any)=>draft(r))).size).toBe(50)
   const replies=new Set()
   for(const tone of ['warm','sincere','concise']){
     const {review}=await api('reviews/20/generate-draft',{tone})
@@ -109,7 +110,7 @@ test('个性化草稿，三种语气，人工确认后解除告警',async()=>{
   expect(replies.size).toBe(3)
   for(const operator_confirmed of [undefined,'true',1,false]) await api('reviews/20/publish',{...publish,operator_confirmed},400)
   await api('reviews/20/publish',publish)
-  expect((await api('reviews')).stats.unread_negative_count).toBe(1)
+  expect((await api('reviews')).stats.unread_negative_count).toBe(5)
 })
 test('拒绝电话、证件、门牌、姓名与微信',async()=>{
   for(const reply_text of ['13800000000','027-80000000','42000020000101001X','示例路12号3栋','微信：demo123','地址：演示公寓','张三您好','谢谢李小明的意见','电话：12345']){
@@ -177,7 +178,7 @@ test('SQLite 文件关闭重开后完整回读',async()=>{
     db=openDB(file)
     expect((await api('menu')).items[1]).toMatchObject({price_yuan:19.88,is_sold_out:true})
     expect((await api('orders')).orders[0]).toEqual(order)
-    expect((await api('reviews')).reviews[0]).toMatchObject({status:'published',published_reply:publish.reply_text})
+    expect((await api('reviews')).reviews.find((r:any)=>r.id===20)).toMatchObject({status:'published',published_reply:publish.reply_text})
     expect((await api('members/'+m.id)).member).toMatchObject({...registration,status:'unsubscribed',marketing_consent:0})
   }finally{
     db.close()

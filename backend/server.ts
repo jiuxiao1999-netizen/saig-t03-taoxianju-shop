@@ -37,7 +37,7 @@ function api(db:Database,method:string,url:URL,b:any,generated?:Awaited<ReturnTy
   const all=(sql:string,...args:any[]):any[]=>db.query(sql).all(...args)
   const one=(sql:string,...args:any[]):any=>db.query(sql).get(...args)
   const id=Number(path.split('/')[2])
-  if(get&&path==='/health') return {service:'t03-taoxianju-shop',version:'1.0.2',ai_engine:process.env.DEEPSEEK_API_KEY?'deepseek+local-fallback':'local-offline',outbound_requests:outbound,db_ok:true,
+  if(get&&path==='/health') return {service:'t03-taoxianju-shop',version:'1.0.3',ai_engine:process.env.DEEPSEEK_API_KEY?'deepseek+local-fallback':'local-offline',outbound_requests:outbound,db_ok:true,
     counts:one('SELECT (SELECT count(*) FROM menu_items) menu,(SELECT count(*) FROM orders) orders,(SELECT count(*) FROM reviews) reviews,(SELECT count(*) FROM members) members')}
   if(get&&path==='/overview'){
     const s=stats(db)

@@ -273,51 +273,51 @@ try {
   await snap(a, 17, "05_dark_theme_overview");
   await a.click("[data-theme-toggle]");
   await a.click("[data-tab=reviews]");
-  await a.waitForSelector('#revStatTotal:text-is("20")');
+  await a.waitForSelector('#revStatTotal:text-is("50")');
   const reviews = () => api("reviews");
   const seed = await reviews();
   assert.deepEqual(seed.stats, {
-    total: 20,
-    positive: 8,
-    neutral: 5,
-    negative: 7,
-    unread_negative_count: 2,
+    total: 50,
+    positive: 28,
+    neutral: 11,
+    negative: 11,
+    unread_negative_count: 6,
     published_count: 5,
   });
   for (const x of seed.reviews)
     assert.equal(
       x.sentiment,
-      x.id <= 8 ? "positive" : x.id <= 13 ? "neutral" : "negative",
+      x.id <= 8 || (x.id >= 21 && x.id <= 40) ? "positive" : x.id <= 13 || (x.id >= 41 && x.id <= 46) ? "neutral" : "negative",
     );
-  metrics["19.2"] = "20/20 · 100%";
+  metrics["19.2"] = "50/50 · 100%";
   await a.waitForSelector("#reviewList > .is-negative-unread:first-child");
   await a.waitForSelector("#reviewsUrgentBar");
   await snap(a, 19, "01_reviews_dashboard_urgent_alert");
   await a.click("#openBatchImportBtn");
   await a.fill(
     "#batchImportText",
-    "匿名食客21|5|鱼籽炸酱面很好吃，鱼籽很香|鱼籽炸酱面\n匿名食客22|3|味道一般|卤蛋\n匿名食客23|1|馄饨漏汤，送达太慢|小馄饨",
+    "匿名食客51|5|鱼籽炸酱面很好吃，鱼籽很香|鱼籽炸酱面\n匿名食客52|3|味道一般|卤蛋\n匿名食客53|1|馄饨漏汤，送达太慢|小馄饨",
   );
   t = Date.now();
   await a.click("#submitBatchImportBtn");
-  await a.waitForSelector('#reviewsUrgentText:text("3")');
-  metrics["19.3"] = time(t) + " / 2→3";
+  await a.waitForSelector('#reviewsUrgentText:text("7")');
+  metrics["19.3"] = time(t) + " / 6→7";
   const imported = await reviews();
-  assert.equal(imported.stats.total, 23);
+  assert.equal(imported.stats.total, 53);
   assert.deepEqual(
-    [21, 22, 23].map(
+    [51, 52, 53].map(
       (id) => imported.reviews.find((x) => x.id === id).sentiment,
     ),
     ["positive", "neutral", "negative"],
   );
   metrics["19.1"] = "3 / 3";
   await snap(a, 19, "02_reviews_import_classification");
-  const draft = '[data-draft-input="23"]',
-    publish = '[data-publish-review="23"]',
-    endpoint = "reviews/23/publish";
-  const good = await api("reviews/21/generate-draft", { tone: "warm" });
+  const draft = '[data-draft-input="53"]',
+    publish = '[data-publish-review="53"]',
+    endpoint = "reviews/53/publish";
+  const good = await api("reviews/51/generate-draft", { tone: "warm" });
   assert.match(good.draft_reply, /鱼籽/);
-  await a.click('[data-gen-draft="23"]');
+  await a.click('[data-gen-draft="53"]');
   await a.waitForFunction(
     (s) => document.querySelector(s)?.value.includes("封口"),
     draft,
@@ -325,7 +325,7 @@ try {
   const copy = await a.inputValue(draft);
   assert.match(copy, /馄饨/);
   metrics["19.4"] = "2 / 2";
-  assert.equal((await reviews()).stats.unread_negative_count, 3);
+  assert.equal((await reviews()).stats.unread_negative_count, 7);
   await a
     .locator(draft)
     .evaluate((el) => el.scrollIntoView({ block: "center" }));
@@ -339,18 +339,18 @@ try {
   await api(endpoint, { reply_text: copy }, 400);
   await a.fill(draft, unsafe);
   await a.click(publish);
-  await a.waitForSelector('[data-rev-err="23"]:text("拦截")');
+  await a.waitForSelector('[data-rev-err="53"]:text("拦截")');
   await snap(a, 19, "04_reviews_privacy_guard_blocked");
   await a.fill(draft, copy);
   await a.click(publish);
-  const sent = a.locator('[data-review-card="23"] .alert-ok');
+  const sent = a.locator('[data-review-card="53"] .alert-ok');
   await sent.waitFor();
   const final = await reviews(),
-    review = final.reviews.find((x) => x.id === 23);
+    review = final.reviews.find((x) => x.id === 53);
   assert(
     review.published_at &&
       review.published_reply === copy &&
-      final.stats.unread_negative_count === 2,
+      final.stats.unread_negative_count === 6,
   );
   metrics["19.5"] = "拒 2 / 发 1";
   await a.click("[data-theme-toggle]");

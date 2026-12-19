@@ -36,13 +36,43 @@ const feedback:[number,string][]=[
  [1,'拿错餐了，明明选的素椒却是鲜肉。'],
  [2,'蛋酒送来已经凉了。'],
  [1,'馄饨漏汤了，袋子里全是汤。'],
- [1,'等了一个小时，面条坨成一团，没法吃。']
+ [1,'等了一个小时，面条坨成一团，没法吃。'],
+ [5,'从江岸这边点的鱼籽炸酱面，面条弹牙，酱也能挂住。'],
+ [5,'过早赶着上班，蛋酒准时送到，杯口封得严实。'],
+ [4,'脆萝卜单独打包，咬起来咔嚓响，没泡进酱里。'],
+ [5,'双人套餐分量足，两碗面还贴了口味标签。'],
+ [5,'小馄饨汤和皮分开装，倒进去还是鲜美的。'],
+ [4,'卤蛋切开后拌着肉酱吃，蛋黄吸了汁很香。'],
+ [5,'鲜肉炸酱面送到二七路这边还热，肉丁很香。'],
+ [5,'鱼籽一粒粒在嘴里爆开，配葱花很香。'],
+ [4,'素椒炸酱面另配了辣油，自己拌很合口味。'],
+ [5,'酸梅汤包装扎实，冰杯和热面隔开了。'],
+ [5,'雨天送到后湖也准时，馄饨汤还烫嘴。'],
+ [4,'萝卜酸甜解腻，吃两口再拌酱面正好。'],
+ [5,'加面另装一盒，面条根根分明，筷子一挑就散。'],
+ [5,'炸酱面肉末炒得很香，拌到底也有酱。'],
+ [4,'小馄饨分量足，紫菜和虾皮都给了。'],
+ [5,'蛋酒打包用了双层袋，拎上楼一滴都没洒。'],
+ [5,'鱼籽分盒装，送来自己拌，颗粒感很明显。'],
+ [4,'鲜肉炸酱面面条筋道，午休吃一碗刚好。'],
+ [5,'套餐送得很快，开会前和同事分着吃完了。'],
+ [5,'卤蛋准时跟面一起到，单独的小袋标了加料，拼单也容易分。'],
+ [3,'鱼籽偏少，前几口有颗粒感，拌匀就不明显了。'],
+ [3,'蛋酒甜度还行，米粒再多一点就好了。'],
+ [3,'素椒炸酱面偏辣，辣油能单放就方便了。'],
+ [3,'脆萝卜口感还可以，配一碗面量稍微小了点。'],
+ [3,'午高峰馄饨送达偏慢，汤还是温的。'],
+ [3,'鲜肉炸酱面酱汁偏油，盒底积了一层红油。'],
+ [2,'双人套餐少送了一份脆萝卜，袋里只有两碗面。'],
+ [1,'蛋酒杯口没压牢，洒了半杯，筷子袋也湿了。'],
+ [2,'鱼籽炸酱面送来凉透了，肉酱凝在盒边。'],
+ [1,'午休点的鲜肉炸酱面配送超时，下午开工才到。']
 ]
 const ago=(minutes:number)=>new Date(Date.now()-minutes*60000).toISOString()
 export function seed(db:Database){
   dishes.forEach(([name,category,price_yuan,description,tags,spicy_level=0],i)=>saveItem(db,{name,category,price_yuan,description,tags,spicy_level,sort_order:i+1}))
   feedback.forEach(([rating,content],i)=>{
-    const id=addReview(db,{rating,content,customer_alias:i?'匿名食客'+String(i+1).padStart(2,'0'):'陈先生',created_at:ago((20-i)*13)})
+    const id=addReview(db,{rating,content,customer_alias:i?'匿名食客'+String(i+1).padStart(2,'0'):'陈先生',created_at:ago((feedback.length-i)*13)})
     if(i>=13&&i<18){
       const reply=draft(review(db.query('SELECT * FROM reviews WHERE id=?').get(id)),'sincere')
       db.run("UPDATE reviews SET status='published',draft_reply=?,published_reply=?,published_at=? WHERE id=?",[reply,reply,now(),id])
