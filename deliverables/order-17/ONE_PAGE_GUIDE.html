@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#eee9e2;color:#291e18;font:11pt/1.55 system-ui,sans-serif;print-color-adjust:exact}
+main{background:#fffcf7;width:210mm;padding:13mm 14mm;margin:auto;border-top:3mm solid #a63922}
+header{display:flex;justify-content:space-between;font-weight:700;letter-spacing:.06em;color:#8d2d17}
+h1{font-size:27pt;margin:5mm 0 1mm;line-height:1.3}
+p{margin:0}
+.goal{font-size:13pt;color:#87361c;margin-bottom:6mm}
+h2{font-size:12pt;margin:4mm 0 1mm;color:#88301d}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10.5pt}
+th,td{text-align:left;border-bottom:1px solid #dccfc2;padding:2.6mm 2mm;overflow-wrap:anywhere}
+thead{background:#432e23;color:white}
+th:first-child{width:21%}th:last-child{width:27%}
+tbody td:last-child{color:#704630;background:#f8eee0}
+aside{margin:5mm 0;padding:3mm 4mm;background:#f9e4d9;border-left:1mm solid #a63922}
+footer{font-size:9.5pt;color:#55443a}footer p{margin-top:2mm}
+@media print{body{background:#fffcf7}}
+</style>
+<title>陶仙居 · 扫码点单智能体</title>
+<main>
+<header><span>陶仙居鱼籽炸酱面</span><span>SAIG T03　/　选手 11　/　v1.0.0</span></header>
+<h1>#17　扫码点单智能体　<small>A · 80</small></h1>
+<p class="goal">让顾客按口味和预算点餐，让后厨按同一张单出餐。</p>
+<h2>功能与架构</h2><p>顾客在 /m 选餐，本地规则从在售菜单匹配口味和预算。店主在 / 调价，服务端按库存和现价结算。/kitchen 轮询新单并回写制作状态。</p>
+<h2>运行与部署</h2><p>预装 Bun，在项目根目录运行 ./start.sh，浏览器打开 http://127.0.0.1:8750 。本机离线演示，无需安装 npm 包。</p>
+<h2>现场验收</h2>
+<table><thead><tr><th>验收项</th><th>操作与预期</th><th>实测记录</th></tr></thead>
+<tbody><tr><th scope="row">扫码与结算</th><td>扫码进入 /m，堂食填桌号或选打包，增减数量后核对实付和取餐号。</td><td>2 / 2</td></tr>
+<tr><th scope="row">点单助手</th><td>问「两个人不吃辣怎么点？」再限价 25 元，核对理由、合计与加购内容。</td><td>2 / 2</td></tr>
+<tr><th scope="row">适老操作</th><td>切换大字模式，检查菜价、底栏、朗读和下单。目标字号 20–24 px，按钮高 ≥56 px。</td><td>22.4 / 56 px</td></tr>
+<tr><th scope="row">店主管理</th><td>在总台改价、设售罄，复查手机菜单、推荐结果及旧购物车提交响应。</td><td>0.84s / 409</td></tr>
+<tr><th scope="row">后厨流转</th><td>比对新单与小票的桌号、备注和金额，推进待接单、制作中、已出餐。</td><td>0.84s / 已出餐</td></tr>
+</tbody></table>
+<aside><strong>合规守卫　</strong>菜单新增、修改及推荐语均查广告用语词表，命中返回 HTTP 400。售罄商品即使留在旧购物车也应返回 409。</aside>
+<footer><strong>截图清单</strong><p>screenshots/　扫码入口与大字点餐　·　助手推荐与下单回执　·　后厨单卡与小票　·　店主改价与售罄拦截</p><p>Bun（MIT）与内置 SQLite（公有领域）承担本地处理。系统字体、自绘图形、模拟数据，无云模型调用。工具出处见 README.md。</p></footer>
+</main></html>

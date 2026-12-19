@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#eee9e2;color:#291e18;font:11pt/1.55 system-ui,sans-serif;print-color-adjust:exact}
+main{background:#fffcf7;width:210mm;padding:13mm 14mm;margin:auto;border-top:3mm solid #a63922}
+header{display:flex;justify-content:space-between;font-weight:700;letter-spacing:.06em;color:#8d2d17}
+h1{font-size:27pt;margin:5mm 0 1mm;line-height:1.3}
+p{margin:0}
+.goal{font-size:13pt;color:#87361c;margin-bottom:6mm}
+h2{font-size:12pt;margin:4mm 0 1mm;color:#88301d}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10.5pt}
+th,td{text-align:left;border-bottom:1px solid #dccfc2;padding:2.6mm 2mm;overflow-wrap:anywhere}
+thead{background:#432e23;color:white}
+th:first-child{width:21%}th:last-child{width:27%}
+tbody td:last-child{color:#704630;background:#f8eee0}
+aside{margin:5mm 0;padding:3mm 4mm;background:#f9e4d9;border-left:1mm solid #a63922}
+footer{font-size:9.5pt;color:#55443a}footer p{margin-top:2mm}
+@media print{body{background:#fffcf7}}
+</style>
+<title>陶仙居 · 老顾客复购助手</title>
+<main>
+<header><span>陶仙居鱼籽炸酱面</span><span>SAIG T03　/　选手 11　/　v1.0.0</span></header>
+<h1>#21　老顾客复购助手　<small>B · 60</small></h1>
+<p class="goal">让顾客自己决定是否接收提醒，让店主看清领券后的回店情况。</p>
+<h2>功能与架构</h2><p>/m 会员中心连接本地订单、积分与券记录。总台 / 汇总复购和核销，提醒接口逐人读库校验并写审计日志。</p>
+<h2>运行与部署</h2><p>预装 Bun，在项目根目录运行 ./start.sh，浏览器打开 http://127.0.0.1:8750 。本机离线演示，无需安装 npm 包。</p>
+<h2>现场验收</h2>
+<table><thead><tr><th>验收项</th><th>操作与预期</th><th>实测记录</th></tr></thead>
+<tbody><tr><th scope="row">一步入会</th><td>填昵称和手机尾四位，生日可选，不勾选提醒也能一次提交入会。</td><td>1 次 / 未授权</td></tr>
+<tr><th scope="row">积分与发券</th><td>核对入会 20 积分和满 18 减 5 元券，完成订单后按实付整元核对积分流水。</td><td>+20 分 / 1 张</td></tr>
+<tr><th scope="row">用券核销</th><td>结算时对照门槛、减免额和实付，复查已用券不能重复抵扣。</td><td>减 5 元 / 1 次</td></tr>
+<tr><th scope="row">授权与退订</th><td>对照授权前后提醒日志，一步退订后再发，核对拒绝状态及审计原因。</td><td>403 / 2 次</td></tr>
+<tr><th scope="row">复购看板</th><td>同一会员完成两笔消费，按页面分母复算复购率，核对已核销数 ÷ 发券数。</td><td>66.7% · 44.4%</td></tr>
+</tbody></table>
+<aside><strong>合规守卫　</strong>提醒默认关闭。仅 active 且 marketing_consent = 1 可记模拟发送。未授权或退订的单人请求返回 HTTP 403，批量逐人标记拦截原因。</aside>
+<footer><strong>截图清单</strong><p>screenshots/　入会默认授权与领券　·　下单抵扣和积分　·　复购与核销看板　·　退订拒发与审计日志</p><p>Bun（MIT）与内置 SQLite（公有领域）承担本地处理。系统字体、自绘图形、模拟数据，无云模型调用。工具出处见 README.md。</p></footer>
+</main></html>

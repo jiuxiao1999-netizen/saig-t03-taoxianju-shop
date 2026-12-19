@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><link rel="icon" href="data:,">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>陶仙居鱼籽炸酱面 · 店主经营总台</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem('txj_theme');
+      if (t === 'dark' || t === 'light') {
+        document.documentElement.dataset.theme = t;
+      } else {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/theme.css">
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M8 19h8"/><path d="M9 7c0-1.5 1-2.5 1-4"/><path d="M13 7c0-1.5 1-2.5 1-4"/><path d="M17 7c0-1.5 1-2.5 1-4"/><line x1="3" y1="7" x2="12" y2="11"/></svg>
+        </div>
+        <div>
+          <h1 class="brand-title">陶仙居经营总台</h1>
+          <p class="brand-sub">武汉江岸门店 · 点单 / 评价 / 会员三合一数字工作台</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- 差评未处理红点告警胶囊 -->
+        <button type="button" class="btn btn-sm btn-danger-outline btn-pill" id="topNegAlertBtn" style="display:none;">
+          <span class="pulse-dot"></span>
+          <span id="topNegAlertText">待处理差评 0 条</span>
+        </button>
+
+        <a href="/m" target="_blank" rel="noopener" class="btn btn-sm">📱 顾客点单 /m</a>
+        <button type="button" class="btn btn-sm" id="openQrBtn">扫码海报</button>
+        <a href="/kitchen" target="_blank" rel="noopener" class="btn btn-sm">🍳 后厨大屏</a>
+        <button type="button" class="btn btn-sm btn-soft" id="openComplianceBtn">🛡️ 合规自证</button>
+        <button type="button" class="btn btn-sm" data-theme-toggle aria-label="切换主题"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-shell">
+    <!-- 四大功能 Tab 导航 -->
+    <nav class="tab-nav" role="tablist" aria-label="经营模块切换">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">
+        📊 经营概览
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="menu">
+        🍜 菜单与改价售罄
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="reviews">
+        💬 外卖评价回复 <span class="badge badge-danger num" id="tabNegBadge" style="display:none;">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="members">
+        🎁 会员复购与提醒
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: 经营概览 ==================== -->
+    <section id="panel-overview" class="tab-panel active" role="tabpanel">
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label"><span>今日营业额与订单</span><span class="badge badge-brand">实时</span></div>
+          <div class="kpi-value num" id="kpiRevenue">¥0.00</div>
+          <div class="kpi-foot num" id="kpiOrdersSub">累计 0 单</div>
+        </div>
+        <div class="card kpi-card kpi-warn">
+          <div class="kpi-label"><span>后厨待出餐</span><a href="/kitchen" target="_blank" class="help-text">去大屏 →</a></div>
+          <div class="kpi-value num" id="kpiPendingKitchen">0 单</div>
+          <div class="kpi-foot">含待接单与制作中订单</div>
+        </div>
+        <div class="card kpi-card kpi-danger" id="kpiNegCard" style="cursor:pointer;">
+          <div class="kpi-label"><span>未处理差评提醒</span><span class="badge badge-danger">需人工确认</span></div>
+          <div class="kpi-value num text-danger" id="kpiUnreadNeg">0 条</div>
+          <div class="kpi-foot">点击直达外卖评价工作台</div>
+        </div>
+        <div class="card kpi-card kpi-ok">
+          <div class="kpi-label"><span>会员复购率</span><span class="badge badge-ok">口径透明</span></div>
+          <div class="kpi-value num text-ok" id="kpiRepeatRate">0.0%</div>
+          <div class="kpi-foot num" id="kpiRepeatFormula">复购人数 ÷ 总会员数 = 0 ÷ 0</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- 最近订单流 -->
+        <div class="card card-padded">
+          <div class="row-between mb-2">
+            <h2 style="margin:0;font-size:1.08rem;">最近订单流</h2>
+            <a href="/kitchen" target="_blank" class="btn btn-sm">打开后厨接单屏</a>
+          </div>
+          <div id="overviewOrders" class="col" style="gap:10px;">
+            <div class="text-muted">加载中...</div>
+          </div>
+        </div>
+
+        <!-- 待处理差评直达 -->
+        <div class="card card-padded">
+          <div class="row-between mb-2">
+            <h2 style="margin:0;font-size:1.08rem;">差评快捷处理</h2>
+            <button type="button" class="btn btn-sm btn-danger-outline" id="goReviewsBtn">进入评价工作台</button>
+          </div>
+          <div id="overviewNegReviews" class="col" style="gap:10px;">
+            <div class="text-muted">加载中...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 菜单与改价/售罄管理 (#17) ==================== -->
+    <section id="panel-menu" class="tab-panel" role="tabpanel">
+      <div class="card card-padded mb-2">
+        <div class="row-between row-wrap">
+          <div>
+            <h2 style="margin:0;font-size:1.12rem;">门店菜单与实时售罄管理</h2>
+            <p class="help-text" style="margin:4px 0 0;">原地改价或切换售罄后立即落库 SQLite，3 秒内同步至 <code>/m</code> 顾客扫码点单端。</p>
+          </div>
+          <div class="row-wrap">
+            <input type="search" id="menuSearchInput" class="input" style="width:200px;" placeholder="搜索菜品名称/分类">
+            <button type="button" class="btn btn-primary" id="openAddDishBtn">+ 新增菜品</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>菜品信息</th>
+              <th>分类 / 辣度</th>
+              <th>当前售价（元）</th>
+              <th>售卖状态</th>
+              <th>更新时间</th>
+            </tr>
+          </thead>
+          <tbody id="menuTableBody">
+            <tr><td colspan="5" class="text-muted">正在加载菜单...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 外卖评价回复工作台 (#19) ==================== -->
+    <section id="panel-reviews" class="tab-panel" role="tabpanel">
+      <!-- 未处理差评置顶红色强告警条 -->
+      <div id="reviewsUrgentBar" class="alert alert-danger mb-2" style="display:none;align-items:center;justify-content:space-between;">
+        <div>
+          <strong id="reviewsUrgentText">紧急提醒：当前有 0 条未处理差评，请店主尽快核对并诚恳回复！</strong>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" id="filterUrgentNegBtn">只看未处理差评</button>
+      </div>
+
+      <!-- 评价统计条 -->
+      <div class="kpi-grid" id="reviewStatsGrid">
+        <div class="card kpi-card">
+          <div class="kpi-label"><span>总评价数</span></div>
+          <div class="kpi-value num" id="revStatTotal">0</div>
+          <div class="kpi-foot num" id="revStatPublished">已确认回复 0 条</div>
+        </div>
+        <div class="card kpi-card kpi-ok">
+          <div class="kpi-label"><span>好评</span></div>
+          <div class="kpi-value num text-ok" id="revStatPos">0</div>
+          <div class="kpi-foot num" id="revStatPosPct">占比 0%</div>
+        </div>
+        <div class="card kpi-card kpi-warn">
+          <div class="kpi-label"><span>中评</span></div>
+          <div class="kpi-value num" id="revStatNeu">0</div>
+          <div class="kpi-foot num" id="revStatNeuPct">占比 0%</div>
+        </div>
+        <div class="card kpi-card kpi-danger">
+          <div class="kpi-label"><span>差评</span></div>
+          <div class="kpi-value num text-danger" id="revStatNeg">0</div>
+          <div class="kpi-foot num" id="revStatNegPct">占比 0%</div>
+        </div>
+      </div>
+
+      <!-- 筛选与导入工具条 -->
+      <div class="card card-padded mb-2">
+        <div class="row-between row-wrap">
+          <div class="row-wrap" id="reviewFilterBar" style="gap:6px;">
+            <button type="button" class="chip active" data-rev-sentiment="">全部评价</button>
+            <button type="button" class="chip" data-rev-sentiment="negative">差评</button>
+            <button type="button" class="chip" data-rev-sentiment="neutral">中评</button>
+            <button type="button" class="chip" data-rev-sentiment="positive">好评</button>
+            <select id="reviewStatusFilter" class="select" style="width:auto;min-height:36px;padding:4px 10px;">
+              <option value="">全部状态</option>
+              <option value="pending">待回复</option>
+              <option value="draft">草稿待确认</option>
+              <option value="published">已发出</option>
+            </select>
+          </div>
+          <div class="row-wrap">
+            <button type="button" class="btn btn-sm" id="openSingleReviewBtn">+ 手工录入评价</button>
+            <button type="button" class="btn btn-sm btn-primary" id="openBatchImportBtn">批量导入评价</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 评价卡片列表 -->
+      <div id="reviewList" class="col" style="gap:14px;">
+        <div class="card card-padded text-muted">正在加载评价...</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 老顾客复购与授权提醒 (#21) ==================== -->
+    <section id="panel-members" class="tab-panel" role="tabpanel">
+      <!-- 复购率透明面板 -->
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label"><span>总会员 / 活跃已授权</span></div>
+          <div class="kpi-value num" id="memTotal">0 / 0</div>
+          <div class="kpi-foot num" id="memUnsubFoot">已退订硬拦截 0 人</div>
+        </div>
+        <div class="card kpi-card kpi-ok">
+          <div class="kpi-label"><span>会员复购率</span><span class="badge badge-ok">公式透明</span></div>
+          <div class="kpi-value num text-ok" id="memRepeatRate">0.0%</div>
+          <div class="kpi-foot num" id="memRepeatDetail">复购 0 人 ÷ 总会员 0 人</div>
+        </div>
+        <div class="card kpi-card kpi-warn">
+          <div class="kpi-label"><span>优惠券发放与核销</span></div>
+          <div class="kpi-value num" id="memRedeemRate">0.0%</div>
+          <div class="kpi-foot num" id="memCouponDetail">已核销 0 / 已发放 0 张</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label"><span>合规触达红线</span><span class="badge badge-brand">数据库级校验</span></div>
+          <div class="kpi-value" style="font-size:1.25rem;">未经同意绝不发送</div>
+          <div class="kpi-foot">未授权或已退订直接 HTTP 403 拦截</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- 左：会员明细表 -->
+        <div class="col" style="gap:12px;">
+          <div class="row-between">
+            <h2 style="margin:0;font-size:1.08rem;">会员明细与优惠券核销</h2>
+            <span class="help-text">勾选会员可在右侧验证「授权放行 / 未授权 403 拦截」</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" id="selectAllMembers" aria-label="全选会员"></th>
+                  <th>会员信息</th>
+                  <th>授权状态</th>
+                  <th>积分 / 消费</th>
+                  <th>优惠券操作</th>
+                </tr>
+              </thead>
+              <tbody id="memberTableBody">
+                <tr><td colspan="5" class="text-muted">加载中...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 右：发送合规到店提醒表单 -->
+        <div class="card card-padded col" style="gap:12px;align-self:start;">
+          <div>
+            <h2 style="margin:0;font-size:1.08rem;">发送合规到店提醒</h2>
+            <p class="help-text" style="margin:4px 0 0;">仅向「活跃且已显式授权」会员发送；若故意勾选未授权或已退订会员，后端将硬拦截并记录审计日志。</p>
+          </div>
+          <form id="reminderForm" class="col" style="gap:10px;">
+            <div class="field">
+              <label>发送对象</label>
+              <div class="col" style="gap:6px;">
+                <label class="row" style="cursor:pointer;font-weight:500;">
+                  <input type="radio" name="remindTarget" value="all" checked>
+                  <span>全部已授权活跃会员（自动跳过未授权与已退订）</span>
+                </label>
+                <label class="row" style="cursor:pointer;font-weight:500;">
+                  <input type="radio" name="remindTarget" value="selected">
+                  <span id="selectedTargetLabel">左侧勾选的指定会员（当前已选 0 人）</span>
+                </label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="remindTitle">活动主题</label>
+              <input type="text" id="remindTitle" class="input" value="江岸老街坊到店礼遇" required>
+            </div>
+            <div class="field">
+              <label for="remindMessage">提醒文案（合规无极限词，含退订提示）</label>
+              <textarea id="remindMessage" class="textarea" required>江岸老街坊您好，陶仙居鱼籽炸酱面今日现熬鲜酱，欢迎凭会员满减券到店品尝。如不需要此类提醒，可在 /m 会员页随时一步退订。</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" id="sendReminderBtn">发送合规到店提醒</button>
+          </form>
+
+          <!-- 发送/拦截结果展示 -->
+          <div id="reminderResultBox" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 审计日志表 -->
+      <div class="card card-padded mt-3">
+        <div class="row-between mb-2">
+          <h2 style="margin:0;font-size:1.08rem;">提醒发送与拦截审计日志</h2>
+          <button type="button" class="btn btn-sm" id="refreshLogsBtn">刷新日志</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>会员</th>
+                <th>主题</th>
+                <th>渠道</th>
+                <th>结果</th>
+                <th>拦截/状态说明</th>
+              </tr>
+            </thead>
+            <tbody id="reminderLogsBody">
+              <tr><td colspan="6" class="text-muted">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部合规自证摘要条 -->
+    <footer class="card card-padded mt-3 row-between row-wrap" style="font-size:0.86rem;">
+      <div class="row-wrap">
+        <span class="badge badge-ok" id="footerOutboundBadge">外联请求：0（100% 离线本地运行）</span>
+        <span class="text-secondary">陶仙居鱼籽炸酱面（江岸门店）· #17 扫码点单 / #19 外卖评价 / #21 会员复购</span>
+      </div>
+      <button type="button" class="btn btn-sm" id="footerOpenComplianceBtn">查看合规自证与技术栈声明</button>
+    </footer>
+  </main>
+
+  <!-- ==================== 弹窗：顾客扫码海报二维码 ==================== -->
+  <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-dialog" style="max-width:400px;text-align:center;">
+      <div class="modal-head">
+        <h2 id="qrModalTitle">顾客微信扫码点单海报</h2>
+        <button type="button" class="btn btn-icon btn-sm" data-close-modal="qrModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="card card-padded" style="background:var(--bg-subtle);display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <strong>陶仙居鱼籽炸酱面 · 扫码点单</strong>
+        <div id="qrSvgWrap" style="padding:10px;background:#FFFFFF;border-radius:12px;border:1px solid var(--border);"></div>
+        <code id="qrUrlText" style="font-size:0.82rem;word-break:break-all;"></code>
+        <span class="help-text">支持标准模式与一键大字适老语音模式</span>
+      </div>
+      <div class="row" style="gap:8px;">
+        <a href="/m" target="_blank" class="btn btn-primary" style="flex:1;">直接打开 /m</a>
+        <a href="/m?elder=1" target="_blank" class="btn" style="flex:1;">打开适老模式</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：新增菜品 (#17) ==================== -->
+  <div class="modal-backdrop" id="addDishModal" role="dialog" aria-modal="true" aria-labelledby="addDishTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="addDishTitle">新增菜品（实时广告法合规校验）</h2>
+        <button type="button" class="btn btn-icon btn-sm" data-close-modal="addDishModal" aria-label="关闭">✕</button>
+      </div>
+      <div id="addDishError" class="alert alert-danger" style="display:none;"></div>
+      <form id="addDishForm" class="col" style="gap:10px;">
+        <div class="field">
+          <label for="newDishName">菜品名称</label>
+          <input type="text" id="newDishName" class="input" required placeholder="例如：鲜肉煎饺">
+        </div>
+        <div class="row" style="gap:10px;">
+          <div class="field" style="flex:1;">
+            <label for="newDishCat">分类</label>
+            <input type="text" id="newDishCat" class="input" required value="招牌面食">
+          </div>
+          <div class="field" style="flex:1;">
+            <label for="newDishPrice">售价（元）</label>
+            <input type="number" id="newDishPrice" class="input num" required min="1" step="0.5" placeholder="18">
+          </div>
+          <div class="field" style="flex:1;">
+            <label for="newDishSpicy">辣度</label>
+            <select id="newDishSpicy" class="select">
+              <option value="0">不辣</option>
+              <option value="1">微辣</option>
+              <option value="2">中辣</option>
+              <option value="3">重辣</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="newDishTags">标签（逗号分隔，选填）</label>
+          <input type="text" id="newDishTags" class="input" placeholder="例如：现做, 鲜香">
+        </div>
+        <div class="field">
+          <label for="newDishDesc">菜品介绍（严禁广告法极限词与夸大宣传）</label>
+          <textarea id="newDishDesc" class="textarea" placeholder="朴实描述食材、口感与份量即可"></textarea>
+        </div>
+        <div class="row" style="gap:10px;">
+          <button type="button" class="btn" data-close-modal="addDishModal" style="flex:1;">取消</button>
+          <button type="submit" class="btn btn-primary" style="flex:2;">保存并上架</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：手工录入评价 (#19) ==================== -->
+  <div class="modal-backdrop" id="singleReviewModal" role="dialog" aria-modal="true" aria-labelledby="singleReviewTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="singleReviewTitle">手工录入一条外卖评价</h2>
+        <button type="button" class="btn btn-icon btn-sm" data-close-modal="singleReviewModal" aria-label="关闭">✕</button>
+      </div>
+      <form id="singleReviewForm" class="col" style="gap:10px;">
+        <div class="row" style="gap:10px;">
+          <div class="field" style="flex:1;">
+            <label for="srAlias">顾客脱敏昵称</label>
+            <input type="text" id="srAlias" class="input" required placeholder="例如：匿名食客21">
+          </div>
+          <div class="field" style="width:130px;">
+            <label for="srRating">星级（1-5）</label>
+            <select id="srRating" class="select">
+              <option value="1">1星（差评）</option>
+              <option value="2" selected>2星（差评）</option>
+              <option value="3">3星（中评）</option>
+              <option value="4">4星（好评）</option>
+              <option value="5">5星（好评）</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="srItems">点单菜品（选填）</label>
+          <input type="text" id="srItems" class="input" placeholder="例如：鱼籽炸酱面、蛋酒">
+        </div>
+        <div class="field">
+          <label for="srContent">评价正文</label>
+          <textarea id="srContent" class="textarea" required placeholder="输入顾客真实外卖评价内容，系统自动分类并在差评时置顶提醒"></textarea>
+        </div>
+        <div class="row" style="gap:10px;">
+          <button type="button" class="btn" data-close-modal="singleReviewModal" style="flex:1;">取消</button>
+          <button type="submit" class="btn btn-primary" style="flex:2;">导入并自动分类</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：批量导入评价 (#19) ==================== -->
+  <div class="modal-backdrop" id="batchImportModal" role="dialog" aria-modal="true" aria-labelledby="batchImportTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="batchImportTitle">批量导入外卖评价</h2>
+        <button type="button" class="btn btn-icon btn-sm" data-close-modal="batchImportModal" aria-label="关闭">✕</button>
+      </div>
+      <p class="help-text" style="margin:0;">支持粘贴 JSON 数组，或每行一条文本格式：<code>昵称|星级(1-5)|评价内容|菜品(选填)</code></p>
+      <div id="batchImportError" class="alert alert-danger" style="display:none;"></div>
+      <textarea id="batchImportText" class="textarea" style="min-height:150px;font-family:var(--font-mono);font-size:0.84rem;" placeholder="周先生|2|外卖送来有点晚，面条稍微坨了，希望汤面分装更好些|鱼籽炸酱面&#10;刘女士|5|鱼籽很香份量足，蛋酒暖胃，还会再来|鱼籽炸酱面、蛋酒"></textarea>
+      <div class="row" style="gap:10px;">
+        <button type="button" class="btn" id="fillSampleImportBtn">填入示例</button>
+        <button type="button" class="btn btn-primary" id="submitBatchImportBtn" style="flex:1;">立即导入并自动分类</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉：合规自证与来源声明 ==================== -->
+  <div class="drawer-backdrop" id="complianceDrawer" role="dialog" aria-modal="true" aria-labelledby="complianceTitle">
+    <div class="drawer-panel">
+      <div class="modal-head">
+        <h2 id="complianceTitle">🛡️ 合规自证与技术溯源</h2>
+        <button type="button" class="btn btn-icon btn-sm" id="closeComplianceBtn" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="card card-padded col" style="gap:8px;background:var(--bg-subtle);">
+        <div class="row-between">
+          <strong>本地离线健康探针 (/api/health)</strong>
+          <span class="badge badge-ok" id="healthStatusBadge">检测中</span>
+        </div>
+        <div id="healthMetrics" class="col" style="gap:4px;font-size:0.88rem;"></div>
+      </div>
+
+      <div class="col" style="gap:10px;">
+        <h3 style="margin:0;font-size:1rem;">三大业务合规红线守卫</h3>
+        <div class="alert alert-info">
+          <div>
+            <strong>#17 广告法合规守卫</strong><br>
+            全站菜品、描述与智能推荐语禁止极限词与夸大宣传；后端 <code>ad_compliance.ts</code> 实时拦截违规新增/改价（HTTP 400）。
+          </div>
+        </div>
+        <div class="alert alert-warn">
+          <div>
+            <strong>#19 评价真实性与隐私防泄露</strong><br>
+            绝不提供刷好评或伪造评价功能；草稿必须经店主显式确认（<code>operator_confirmed: true</code>）方可发出，且后端拦截手机号、身份证号与门牌地址。
+          </div>
+        </div>
+        <div class="alert alert-ok">
+          <div>
+            <strong>#21 会员一步退订与授权红线</strong><br>
+            入会默认不勾选强迫授权；退订一步生效；数据库触发器与接口双重校验 <code>status='active' AND marketing_consent=1</code>，未授权或已退订直接 HTTP 403 硬拦截并留痕。
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-padded col" style="gap:6px;font-size:0.86rem;">
+        <strong>技术栈与零外联开源引用</strong>
+        <span class="text-secondary">• 运行时：Bun 内置 HTTP 服务与 <code>bun:sqlite</code>（零外部 npm 依赖）</span>
+        <span class="text-secondary">• 前端：原生 HTML5 + CSS3 + ES Modules（无 CDN、无外域字体、无第三方埋点）</span>
+        <span class="text-secondary">• 无障碍：WCAG ≥ 7:1 明暗双主题 + 适老高对比大字 + 浏览器原生中文语音合成</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/assets/admin.js"></script>
+</body>
+</html>

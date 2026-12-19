@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#eee9e2;color:#291e18;font:11pt/1.55 system-ui,sans-serif;print-color-adjust:exact}
+main{background:#fffcf7;width:210mm;padding:13mm 14mm;margin:auto;border-top:3mm solid #a63922}
+header{display:flex;justify-content:space-between;font-weight:700;letter-spacing:.06em;color:#8d2d17}
+h1{font-size:27pt;margin:5mm 0 1mm;line-height:1.3}
+p{margin:0}
+.goal{font-size:13pt;color:#87361c;margin-bottom:6mm}
+h2{font-size:12pt;margin:4mm 0 1mm;color:#88301d}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10.5pt}
+th,td{text-align:left;border-bottom:1px solid #dccfc2;padding:2.6mm 2mm;overflow-wrap:anywhere}
+thead{background:#432e23;color:white}
+th:first-child{width:21%}th:last-child{width:27%}
+tbody td:last-child{color:#704630;background:#f8eee0}
+aside{margin:5mm 0;padding:3mm 4mm;background:#f9e4d9;border-left:1mm solid #a63922}
+footer{font-size:9.5pt;color:#55443a}footer p{margin-top:2mm}
+@media print{body{background:#fffcf7}}
+</style>
+<title>陶仙居 · 外卖评价回复助手</title>
+<main>
+<header><span>陶仙居鱼籽炸酱面</span><span>SAIG T03　/　选手 11　/　v1.0.0</span></header>
+<h1>#19　外卖评价回复助手　<small>C · 40</small></h1>
+<p class="goal">把需要处理的差评交给店主，逐条核对后再回复。</p>
+<h2>功能与架构</h2><p>总台 / 导入脱敏评价，本地规则识别情绪，提取菜品和问题。草稿、店主确认记录与待处理数共享同一份 SQLite 数据。</p>
+<h2>运行与部署</h2><p>预装 Bun，在项目根目录运行 ./start.sh，浏览器打开 http://127.0.0.1:8750 。本机离线演示，无需安装 npm 包。</p>
+<h2>现场验收</h2>
+<table><thead><tr><th>验收项</th><th>操作与预期</th><th>实测记录</th></tr></thead>
+<tbody><tr><th scope="row">评价归集</th><td>导入一批脱敏评价，按好、中、差筛选，对照导入前后总量和分类数。</td><td>3 / 3</td></tr>
+<tr><th scope="row">分类准确率</th><td>用 20 条事先人工标注的样本逐条比对，正确数 ÷ 20，目标 ≥90%。</td><td>20/20 · 100%</td></tr>
+<tr><th scope="row">差评提醒</th><td>导入配送延迟差评，核对总台待处理数和评价页告警，生成草稿后告警仍在。</td><td>0.05s / 2→3</td></tr>
+<tr><th scope="row">针对性草稿</th><td>对比鱼籽风味好评与漏汤差评，切换语气，查看回复是否回应具体细节。</td><td>2 / 2</td></tr>
+<tr><th scope="row">人工确认</th><td>编辑草稿，验证缺确认或含隐私时拒发。确认合规文本后核对状态与告警消除。</td><td>拒 2 / 发 1</td></tr>
+</tbody></table>
+<aside><strong>合规守卫　</strong>只处理收到的评价。发布须 operator_confirmed 为 true，并检查电话、证件号、详细地址、真实全名及广告用语。发布仅更新本地记录。</aside>
+<footer><strong>截图清单</strong><p>screenshots/　三类评价统计　·　差评提醒与针对性草稿　·　隐私拦截　·　确认后状态与待处理数</p><p>Bun（MIT）与内置 SQLite（公有领域）承担本地处理。系统字体、自绘图形、模拟数据，无云模型调用。工具出处见 README.md。</p></footer>
+</main></html>

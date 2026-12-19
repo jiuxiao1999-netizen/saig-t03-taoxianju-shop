@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><link rel="icon" href="data:,">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>陶仙居 · 后厨实时接单大屏</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem('txj_theme');
+      if (t === 'dark' || t === 'light') {
+        document.documentElement.dataset.theme = t;
+      } else {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/theme.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
+        </div>
+        <div>
+          <h1 class="brand-title">陶仙居 · 后厨实时接单大屏</h1>
+          <p class="brand-sub">江岸门店后厨看板 · 每 1.5 秒自动同步新单</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="badge badge-ok" id="liveStatusBadge">
+          <span class="pulse-dot"></span>
+          <span id="liveSyncText">实时连接中</span>
+        </span>
+        <button type="button" class="btn btn-sm" id="soundToggleBtn" aria-pressed="true">🔔 提示音：开</button>
+        <button type="button" class="btn btn-sm" id="testChimeBtn">试听叮咚</button>
+        <a href="/" class="btn btn-sm">店主总台</a>
+        <a href="/m" class="btn btn-sm">顾客端 /m</a>
+        <button type="button" class="btn btn-sm" data-theme-toggle aria-label="切换主题"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="kitchen-shell">
+    <!-- 新订单到达顶部提示条 -->
+    <div id="newOrderBanner" class="kitchen-banner" style="display:none;" role="status" aria-live="assertive">
+      <span id="newOrderBannerText">🔔 有新订单到达！</span>
+      <button type="button" class="btn btn-sm" id="dismissBannerBtn" style="background:rgba(255,255,255,0.2);border-color:transparent;color:inherit;">知道了</button>
+    </div>
+
+    <!-- 三列状态看板 -->
+    <div class="kanban-grid">
+      <!-- 待接单 -->
+      <section class="kanban-col col-pending" aria-labelledby="colPendingTitle">
+        <div class="kanban-col-head">
+          <h2 class="kanban-col-title text-brand" id="colPendingTitle">待接单</h2>
+          <span class="badge badge-brand num" id="countPending">0 单</span>
+        </div>
+        <div class="ticket-list" id="listPending"></div>
+      </section>
+
+      <!-- 制作中 -->
+      <section class="kanban-col col-preparing" aria-labelledby="colPreparingTitle">
+        <div class="kanban-col-head">
+          <h2 class="kanban-col-title" id="colPreparingTitle" style="color:var(--warn);">制作中</h2>
+          <span class="badge badge-warn num" id="countPreparing">0 单</span>
+        </div>
+        <div class="ticket-list" id="listPreparing"></div>
+      </section>
+
+      <!-- 已出餐 -->
+      <section class="kanban-col col-ready" aria-labelledby="colReadyTitle">
+        <div class="kanban-col-head">
+          <h2 class="kanban-col-title text-ok" id="colReadyTitle">已出餐</h2>
+          <span class="badge badge-ok num" id="countReady">0 单</span>
+        </div>
+        <div class="ticket-list" id="listReady"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 小票打印预览弹窗 -->
+  <div class="modal-backdrop" id="printModal" role="dialog" aria-modal="true" aria-labelledby="printModalTitle">
+    <div class="modal-dialog" style="max-width:420px;">
+      <div class="modal-head">
+        <h2 id="printModalTitle">后厨小票打印预览</h2>
+        <button type="button" class="btn btn-icon btn-sm" id="closePrintBtn" aria-label="关闭">✕</button>
+      </div>
+      <div id="printReceiptArea" class="receipt-paper"></div>
+      <div class="row" style="gap:10px;">
+        <button type="button" class="btn" id="cancelPrintBtn" style="flex:1;">关闭</button>
+        <button type="button" class="btn btn-primary" id="doPrintBtn" style="flex:2;">打印小票</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/assets/kitchen.js"></script>
+</body>
+</html>
