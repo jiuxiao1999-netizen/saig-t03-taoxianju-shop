@@ -4,6 +4,11 @@
 
 同一间面馆的三段日常工作共用本地数据库。顾客点餐后，后厨按单制作。店主处理外卖反馈，也能查看会员用券与回店情况。
 
+## 可选模型
+
+默认离线。仅在服务端配置 `DEEPSEEK_API_KEY` 并重启后启用。可选 `DEEPSEEK_BASE_URL` 默认 https://api.deepseek.com，`DEEPSEEK_MODEL` 默认 deepseek-chat。启用后会向模型服务发送在售菜单和点单需求，或评价内容、评分和回复语气。请先确认数据可外发。请求限时 5 秒，异常或校验失败回退本地。健康接口报告模式和进程累计模型请求次数。
+反向代理应覆盖 Host、X-Forwarded-Host 和 X-Forwarded-Proto，后端端口仅供受信代理访问。
+
 ## 离线启动
 
 预装 Bun，在项目根目录运行 `./start.sh`。运行态使用 Bun.serve、bun:sqlite 和原生 HTML/CSS/JS，零外部 npm 依赖，无需云端大模型或联网安装。用 Ctrl+C 停止服务。

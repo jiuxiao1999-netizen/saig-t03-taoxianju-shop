@@ -4,6 +4,8 @@ import {handler} from '../backend/server'
 import {checkCompliance} from '../backend/ad_compliance'
 import {draft} from '../backend/review_engine'
 
+// Keep the test process offline even when launched from a configured service shell.
+process.env.DEEPSEEK_API_KEY=''
 let db:ReturnType<typeof openDB>
 beforeEach(()=>{ db=openDB() })
 afterEach(()=>db.close())
@@ -181,4 +183,41 @@ test('SQLite 文件关闭重开后完整回读',async()=>{
     db.close()
     expect(Bun.spawnSync(['/usr/bin/trash',file]).exitCode).toBe(0)
   }
+})
+
+const site='https://shop.wcy0926lzy.com'
+const proxy={Host:'shop.wcy0926lzy.com','X-Forwarded-Proto':'https',Origin:site,Referer:site+'/m'}
+function write(route:string,body:any={},headers:Record<string,string>=proxy,method='POST'){
+  return new Request('http://172.18.0.1:8750/api/'+route,{method,headers,body:JSON.stringify(body)})
+}
+test('HTTPS 代理支持点单、下单、改菜和草稿，双重检查来源',async()=>{
+  const send=handler(db)
+  for(const req of [write('assistant/recommend'),write('orders',cart),write('menu/1',{price_yuan:18},proxy,'PATCH'),
+    write('reviews/1/generate-draft',{}, {...proxy,Host:'internal','X-Forwarded-Host':'shop.wcy0926lzy.com, internal','X-Forwarded-Proto':'https, http'})]){
+    expect((await send(req)).status).toBe(200)
+  }
+  const evil='https://evil.example.com'
+  for(const headers of [{Origin:evil},{Referer:evil+'/m'},{Referer:'invalid'},{Origin:'http://172.18.0.1:8750'},{Origin:'null'}]){
+    expect((await send(write('orders',cart,{...proxy,...headers}))).status).toBe(403)
+  }
+})
+test('无 Key 离线，模拟模型成功、违规或超时，发布仍需确认',async()=>{
+  expect(await api('health')).toMatchObject({outbound_requests:0,ai_engine:'local-offline'})
+  expect((await api('assistant/recommend',{})).engine).toBe('local')
+  expect((await api('reviews/1/generate-draft',{})).engine).toBe('local')
+  const ask=async(model:any,path='assistant/recommend')=>await (await handler(db,model)(write(path))).json() as any
+  const route='reviews/1/generate-draft'
+  const valid={reply:'试试这款面吧。',recommended_ids:[1]}
+  expect(await ask(async()=>valid)).toMatchObject({engine:'deepseek',recommended_items:[{id:1}]})
+  expect(await ask(async()=>({reply:'谢谢反馈，我们会核对出餐时间。'}),route)).toMatchObject({engine:'deepseek',review:{status:'draft',published_reply:null}})
+  for(const model of [async()=>{throw new Error('timeout')},async()=>({...valid,reply:'全网最佳'}),async()=>({...valid,reply:'电话13812345678'})]){
+    expect((await ask(model)).engine).toBe('local')
+    expect((await ask(model,route)).engine).toBe('local')
+  }
+  const result=await ask(async()=>{await patch('menu/1',{is_sold_out:true});return valid})
+  expect(result.engine).toBe('local')
+  expect(result.recommended_items.some((m:any)=>m.id===1)).toBeFalse()
+  const race=await handler(db,async()=>{await api('reviews/1/publish',publish);return valid})(write(route))
+  expect(race.status).toBe(409)
+  expect((await api('health')).outbound_requests).toBe(0)
 })

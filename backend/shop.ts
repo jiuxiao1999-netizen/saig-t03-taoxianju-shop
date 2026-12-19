@@ -22,7 +22,7 @@ export function saveItem(db:Database,b:any,id?:number){
   else id=Number(db.run('INSERT INTO menu_items(name,category,price_cents,description,tags,spicy_level,is_sold_out,sort_order,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',fields).lastInsertRowid)
   return menu(db).find(m=>m.id===id)
 }
-export function recommend(db:Database,b:any){
+export function recommendationOptions(db:Database,b:any){
   const message=str(b.message??'推荐'), preference=message+' '+(b.spicy??'')
   const parsed=message.match(/(\d+(?:\.\d{1,2})?)\s*(?:块|元|以内|以下)/)??message.match(/预算\s*(\d+)/)
   const limit=cents(b.budget_yuan??(parsed?Number(parsed[1]):999999))
@@ -40,6 +40,10 @@ export function recommend(db:Database,b:any){
   }
   const pool=menu(db,true).filter(m=>m.price_cents<=limit && (!mild||!m.spicy_level) && (!light||m.spicy_level<=1) && (!/素食|吃素|不要肉/.test(message)||!/肉|鱼籽|双人/.test(m.name)))
     .sort((a,b)=>score(b)-score(a))
+  return {message,pool,limit,pair,drink,side}
+}
+export function recommend(db:Database,b:any){
+  const {message,pool,limit,pair,drink,side}=recommendationOptions(db,b)
   const chosen:any[]=[]
   let sum=0
   function pick(m:any){
